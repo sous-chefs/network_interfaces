@@ -10,6 +10,7 @@ Manages a single `/etc/network/interfaces.d` interface fragment.
 ## Properties
 
 * `device` - String, name property. Interface device name.
+* `interfaces_dir` - String, default `/etc/network/interfaces.d`. Set this to the directory managed by `network_interfaces_base`.
 * `filename` - String, default resource name. Fragment filename under `/etc/network/interfaces.d`.
 * `family` - String, default `'inet'`. Address family.
 * `type` - String. Explicit interface type.
