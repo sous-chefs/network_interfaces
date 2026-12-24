@@ -8,6 +8,9 @@ iface <%= @device %> <%= @family %> <%= @type %>
 <% if @netmask -%>
   netmask <%= @netmask %>
 <% end %>
+<% if @network -%>
+  network <%= @network %>
+<% end %>
 <% if @broadcast -%>
   broadcast <%= @broadcast %>
 <% end %>
@@ -37,12 +40,14 @@ iface <%= @device %> <%= @family %> <%= @type %>
 <% end %>
 <% @up_down_cmd.each do |order, cmds| -%>
 <%   cmds.flatten.each do |cmd| -%>
-  <%= order %> <%= cmd %>
+  <%= order.to_s.tr("_", "-") %> <%= cmd %>
 <%   end %>
 <% end %>
 <% if @custom %>
-<% @custom.sort_by{ |instruc, command| instruc }.each do |instruc, command| -%>
-        <%= instruc %> <%= command %>
+<% @custom.sort_by { |instruction, _| instruction.to_s }.each do |instruction, values| -%>
+<%   (values.is_a?(Array) ? values : [values]).each do |value| -%>
+  <%= instruction %> <%= value %>
+<%   end -%>
 <% end %>
 <% end %>
 
