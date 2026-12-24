@@ -56,8 +56,7 @@ action :save do
 
   execute "if_up #{new_resource.name}" do
     command "ifdown #{target} && ifup #{target}"
-    only_if "ifup -n #{target}"
-    only_if { new_resource.reload_interface }
+    only_if { new_resource.reload_interface && shell_out('ifup', '-n', '-i', fragment, '--', new_resource.device).exitstatus.zero? }
     action :nothing
   end
 
