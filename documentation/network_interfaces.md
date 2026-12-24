@@ -33,7 +33,7 @@ Manages a single `/etc/network/interfaces.d` interface fragment.
 * `pre_down` - String or Array. `pre-down` commands.
 * `down` - String or Array. `down` commands.
 * `post_down` - String or Array. `post-down` commands.
-* `custom` - Hash. Additional rendered interface directives.
+* `custom` - Hash. Additional rendered interface directives. Use an array value to emit the same directive on multiple lines in array order.
 * `hotplug` - true or false, default `false`. Add an `allow-hotplug` line.
 * `reload_interface` - true or false, default `true`. Run `ifdown`/`ifup` after template changes.
 

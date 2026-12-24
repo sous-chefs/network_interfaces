@@ -40,6 +40,26 @@ describe 'network_interfaces' do
     it { is_expected.to render_file('/etc/network/interfaces.d/eth1.100').with_content(/metric 100/) }
   end
 
+  context 'with a bonded VLAN and repeated options' do
+    recipe do
+      network_interfaces 'enp2s0.42' do
+        bond %w(eth2 eth3)
+        network '192.0.2.0'
+        pre_up %w(first second)
+        post_down 'cleanup'
+        custom('characteristic' => %w(first second), scope: 'global')
+        reload_interface false
+      end
+    end
+
+    it { is_expected.to install_package('ifenslave') }
+    it { is_expected.to install_package('vlan') }
+    it { is_expected.to render_file('/etc/network/interfaces.d/enp2s0.42').with_content(/network 192\.0\.2\.0/) }
+    it { is_expected.to render_file('/etc/network/interfaces.d/enp2s0.42').with_content(/pre-up first\n  pre-up second/) }
+    it { is_expected.to render_file('/etc/network/interfaces.d/enp2s0.42').with_content(/post-down cleanup/) }
+    it { is_expected.to render_file('/etc/network/interfaces.d/enp2s0.42').with_content(/characteristic first\n  characteristic second\n  scope global/) }
+  end
+
   context 'when removing an interface' do
     recipe do
       network_interfaces 'eth1' do

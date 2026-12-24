@@ -37,13 +37,13 @@ action :save do
   node.run_state['network_interfaces_order'] ||= []
   node.run_state['network_interfaces_order'] << new_resource.device
 
-  if new_resource.vlan_dev || new_resource.device =~ /(en|eth|bond|wlan)[0-9]+\.[0-9]+/
+  if new_resource.vlan_dev || new_resource.device.match?(/\A[^\s.][^\s]*\.\d+\z/)
     package 'vlan'
     modules '8021q'
   end
 
   if new_resource.bond
-    package 'ifenslave-2.6'
+    package 'ifenslave'
     modules 'bonding'
   end
 
