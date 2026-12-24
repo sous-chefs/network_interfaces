@@ -5,8 +5,10 @@ unified_mode true
 
 property :interfaces_path, String, default: '/etc/network/interfaces'
 property :interfaces_dir, String, default: '/etc/network/interfaces.d'
-property :source_glob, String, default: '/etc/network/interfaces.d/*'
+property :source_glob, String, default: lazy { "#{interfaces_dir}/*" }
 property :replace_orig, [true, false], default: false
+
+property :purge_fragments, [true, false], default: false
 
 default_action :create
 
@@ -43,14 +45,14 @@ action :create do
 end
 
 action :delete do
-  delete_lines "remove source #{new_resource.source_glob}" do
-    path new_resource.interfaces_path
-    pattern "^source #{Regexp.escape(new_resource.source_glob)}$"
-    ignore_missing true
+  file new_resource.interfaces_path do
+    content lazy { remove_interfaces_source(new_resource.interfaces_path, new_resource.source_glob) }
+    only_if { source_line_present?(new_resource.interfaces_path, new_resource.source_glob) }
   end
 
   directory new_resource.interfaces_dir do
-    recursive true
+    recursive new_resource.purge_fragments
+    only_if { fragment_directory_removable?(new_resource.interfaces_dir, new_resource.purge_fragments) }
     action :delete
   end
 end

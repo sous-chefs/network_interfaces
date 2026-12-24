@@ -7,18 +7,35 @@ module NetworkInterfacesCookbook
       iface lo inet loopback
     INTERFACES
 
-    def interfaces_content(path, source_glob)
-      content = if ::File.exist?(path)
-                  ::File.read(path).rstrip
-                else
-                  DEFAULT_INTERFACES_CONTENT.rstrip
-                end
+    SOURCE_MARKER = '# The following was added by the Chef network_interfaces cookbook:'
 
-      "#{content}\n\n# The following was added by the Chef network_interfaces cookbook:\nsource #{source_glob}\n"
+    def interfaces_content(path, source_glob)
+      content = ::File.exist?(path) ? ::File.read(path) : DEFAULT_INTERFACES_CONTENT
+      separator = content.empty? || content.end_with?("\n") ? '' : "\n"
+      "#{content}#{separator}#{SOURCE_MARKER}\nsource #{source_glob}\n"
     end
 
     def source_line_present?(path, source_glob)
-      ::File.exist?(path) && ::File.read(path).match?(/^source #{Regexp.escape(source_glob)}$/)
+      ::File.exist?(path) && ::File.read(path).match?(source_line_pattern(source_glob))
+    end
+
+    def remove_interfaces_source(path, source_glob)
+      pattern = source_line_pattern(source_glob)
+      ::File.readlines(path).each_with_object([]) do |line, remaining|
+        if pattern.match?(line)
+          remaining.pop if remaining.last&.chomp == SOURCE_MARKER
+        else
+          remaining << line
+        end
+      end.join
+    end
+
+    def fragment_directory_removable?(path, purge)
+      !::File.symlink?(path) && ::File.directory?(path) && (purge || ::Dir.empty?(path))
+    end
+
+    def source_line_pattern(source_glob)
+      /^[ \t]*source[ \t]+#{Regexp.escape(source_glob)}[ \t]*\r?$/
     end
 
     def interface_type

@@ -26,6 +26,17 @@ describe 'network_interfaces_base' do
     it { is_expected.to create_file('/etc/network/interfaces').with_content(%r{source /etc/network/interfaces.d/\*}) }
   end
 
+  context 'with a custom fragment directory' do
+    recipe do
+      network_interfaces_base 'custom' do
+        interfaces_dir '/etc/network/other'
+        replace_orig true
+      end
+    end
+
+    it { is_expected.to create_file('/etc/network/interfaces').with_content(%r{source /etc/network/other/\*}) }
+  end
+
   context 'when deleting' do
     recipe do
       network_interfaces_base 'default' do
@@ -33,7 +44,7 @@ describe 'network_interfaces_base' do
       end
     end
 
-    it { is_expected.to edit_delete_lines('remove source /etc/network/interfaces.d/*') }
-    it { is_expected.to delete_directory('/etc/network/interfaces.d') }
+    it { is_expected.to nothing_file('/etc/network/interfaces') }
+    it { is_expected.to nothing_directory('/etc/network/interfaces.d') }
   end
 end
