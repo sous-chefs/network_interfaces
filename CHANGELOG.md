@@ -1,5 +1,14 @@
 # network_interface
 
+## [3.0.1](https://github.com/sous-chefs/network_interfaces/compare/v3.0.0...v3.0.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* preserve existing interface includes and fragments ([#78](https://github.com/sous-chefs/network_interfaces/issues/78)) ([db227dd](https://github.com/sous-chefs/network_interfaces/commit/db227ddd9574f3cdb1c2b012bfd84a63e004a6fc))
+* render interface options and install current bonding support ([#79](https://github.com/sous-chefs/network_interfaces/issues/79)) ([02932ca](https://github.com/sous-chefs/network_interfaces/commit/02932ca1b12eeaab6f35d4ab084f309d140e4070))
+* use the managed fragment for interface lifecycle actions ([#81](https://github.com/sous-chefs/network_interfaces/issues/81)) ([5e91b5e](https://github.com/sous-chefs/network_interfaces/commit/5e91b5e2af99e1ca5dab62a858f551300d934589))
+
 ## [3.0.0](https://github.com/sous-chefs/network_interfaces/compare/v2.0.8...v3.0.0) (2026-05-13)
 
 
