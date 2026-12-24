@@ -38,6 +38,16 @@ module NetworkInterfacesCookbook
       /^[ \t]*source[ \t]+#{Regexp.escape(source_glob)}[ \t]*\r?$/
     end
 
+    def without_auto_interface(content, device)
+      content.lines.filter_map do |line|
+        directive, *interfaces = line.split
+        next line unless directive == 'auto' && interfaces.include?(device)
+
+        remaining = interfaces.reject { |interface| interface == device }
+        "auto #{remaining.join(' ')}\n" unless remaining.empty?
+      end.join
+    end
+
     def interface_type
       if new_resource.bootproto == 'dhcp'
         'dhcp'

@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
+require 'shellwords'
+
 provides :network_interfaces
 unified_mode true
 
 default_action :save
 
 property :device, String, name_property: true
-property :filename, String, default: lazy { name }, callbacks: { 'cannot include whitespace' => ->(value) { value.match?(/^\S*$/) } }
+property :interfaces_dir, String, default: '/etc/network/interfaces.d'
+property :filename, String, default: lazy { name }, callbacks: { 'must be a fragment filename' => ->(value) { value.match?(%r{\A[^\s/\x00]+\z}) && !%w(. .. 00interfaces).include?(value) } }
 property :family, String, default: 'inet'
 property :type, String
 property :bridge, [TrueClass, FalseClass, Array]
@@ -34,9 +37,6 @@ property :hotplug, [true, false], default: false
 property :reload_interface, [true, false], default: true
 
 action :save do
-  node.run_state['network_interfaces_order'] ||= []
-  node.run_state['network_interfaces_order'] << new_resource.device
-
   if new_resource.vlan_dev || new_resource.device.match?(/\A[^\s.][^\s]*\.\d+\z/)
     package 'vlan'
     modules '8021q'
@@ -50,22 +50,27 @@ action :save do
   package 'ifmetric' if new_resource.metric
   package 'bridge-utils' if new_resource.bridge
 
+  auto_path = ::File.join(new_resource.interfaces_dir, '00interfaces')
+  fragment = ::File.join(new_resource.interfaces_dir, new_resource.filename)
+  target = Shellwords.join(['-i', fragment, '--', new_resource.device])
+
   execute "if_up #{new_resource.name}" do
-    command "ifdown #{new_resource.device} -i /etc/network/interfaces.d/#{new_resource.device} ; " \
-            "ifup #{new_resource.device} -i /etc/network/interfaces.d/#{new_resource.device}"
-    only_if "ifdown -n #{new_resource.device} -i /etc/network/interfaces.d/#{new_resource.device} ; " \
-            "ifup -n #{new_resource.device} -i /etc/network/interfaces.d/#{new_resource.device}"
+    command "ifdown #{target} && ifup #{target}"
+    only_if "ifup -n #{target}"
     only_if { new_resource.reload_interface }
     action :nothing
   end
 
-  append_if_no_line "insert auto for #{new_resource.device}" do
-    line "auto #{new_resource.device}"
-    path '/etc/network/interfaces.d/00interfaces'
-    only_if { new_resource.onboot }
+  if new_resource.onboot
+    append_if_no_line "insert auto for #{new_resource.device}" do
+      line "auto #{new_resource.device}"
+      path auto_path
+    end
+  else
+    remove_auto_interface(auto_path)
   end
 
-  template "/etc/network/interfaces.d/#{new_resource.filename}" do
+  template fragment do
     cookbook 'network_interfaces'
     source 'interfaces.erb'
     owner 'root'
@@ -92,31 +97,37 @@ action :save do
       custom: new_resource.custom,
       hotplug: new_resource.hotplug
     )
+    verify do |candidate|
+      !new_resource.reload_interface || shell_out('ifquery', '-i', candidate, '--', new_resource.device).exitstatus.zero?
+    end
     notifies :run, "execute[if_up #{new_resource.name}]", :immediately
   end
 end
 
 action :remove do
+  auto_path = ::File.join(new_resource.interfaces_dir, '00interfaces')
+  fragment = ::File.join(new_resource.interfaces_dir, new_resource.filename)
+  target = Shellwords.join(['-i', fragment, '--', new_resource.device])
+
   execute "if_down #{new_resource.name}" do
-    command "ifdown #{new_resource.device} -i /etc/network/interfaces.d/#{new_resource.device}"
-    only_if "ifdown -n #{new_resource.device} -i /etc/network/interfaces.d/#{new_resource.device}"
-    only_if { new_resource.reload_interface }
-    action :nothing
+    command "ifdown #{target}"
+    only_if { new_resource.reload_interface && ::File.exist?(fragment) }
   end
 
-  delete_lines "auto #{new_resource.device}" do
-    path '/etc/network/interfaces.d/00interfaces'
-    pattern "^auto #{new_resource.device}"
-    action :nothing
-  end
-
-  file "/etc/network/interfaces.d/#{new_resource.filename}" do
+  file fragment do
     action :delete
-    notifies :run, "execute[if_down #{new_resource.name}]", :immediately
-    notifies :edit, "delete_lines[auto #{new_resource.device}]", :immediately
   end
+
+  remove_auto_interface(auto_path)
 end
 
 action_class do
   include NetworkInterfacesCookbook::Helpers
+
+  def remove_auto_interface(path)
+    file path do
+      content lazy { without_auto_interface(::File.read(path), new_resource.device) }
+      only_if { ::File.file?(path) }
+    end
+  end
 end
